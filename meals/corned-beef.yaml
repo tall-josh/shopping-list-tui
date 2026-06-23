@@ -1,0 +1,31 @@
+name: Corned Beef
+ingredients:
+- item: corned beef
+  quantity: 2
+  unit: kg
+- item: cauliflow
+  quantity: 1
+  unit: head
+- item: carrots
+  quantity: 200
+  unit: g
+- item: frozen peas
+  quantity: 200
+  unit: g
+- item: cabbage
+  quantity: 0.5
+  unit: head
+- item: cheese
+  quantity: 200
+  unit: g
+- item: guinness
+  quantity: 500
+  unit: ml
+- item: beef stock
+  quantity: 2
+  unit: cube
+- item: milk
+  quantity: 1
+  unit: cup
+- item: bay leaves
+  quantity: 1

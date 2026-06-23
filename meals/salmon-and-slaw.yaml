@@ -1,0 +1,20 @@
+name: Salmon And Slaw
+ingredients:
+- item: salmon
+  quantity: 4
+  unit: fillets
+- item: sweet potato fries
+  quantity: 750
+  unit: g
+- item: cabbage
+  quantity: 100
+  unit: g
+- item: carrots
+  quantity: 100
+  unit: g
+- item: brussle sprout
+  quantity: 100
+  unit: g
+- item: kale or spinach
+  quantity: 100
+  unit: g

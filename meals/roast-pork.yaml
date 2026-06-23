@@ -1,0 +1,17 @@
+name: Roast Pork
+ingredients:
+- item: pork roast
+  quantity: 300
+  unit: g
+- item: potatos
+  quantity: 6
+  unit: ea
+- item: onion
+  quantity: 2
+  unit: ea
+- item: carrots
+  quantity: 4
+  unit: ea
+- item: cauliflow
+  quantity: 0.5
+  unit: ea

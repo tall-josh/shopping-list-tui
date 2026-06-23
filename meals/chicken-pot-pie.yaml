@@ -1,0 +1,42 @@
+name: Chicken Pot Pie
+ingredients:
+- item: chicken thighs
+  quantity: 750
+  unit: g
+- item: carrots
+- item: cellery
+  quantity: 2
+  unit: stick
+- item: garlic
+  quantity: 2
+  unit: clove
+- item: white wine
+  quantity: 80
+  unit: ml
+- item: leek
+  quantity: 2
+  unit: ea
+- item: bacon
+  quantity: 80
+  unit: g
+- item: plain flour
+  quantity: 35
+  unit: g
+- item: dijon mustard
+  quantity: 50
+  unit: g
+- item: thyme
+  quantity: 2
+  unit: sprig
+- item: bay leaves
+  quantity: 2
+  unit: leafe
+- item: thickened cream
+  quantity: 250
+  unit: ml
+- item: puff pastry
+  quantity: 2
+  unit: sheet
+- item: eggs
+  quantity: 1
+  unit: ea

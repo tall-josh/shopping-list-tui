@@ -1,0 +1,32 @@
+name: Butter Chicken
+ingredients:
+- item: chicken thighs
+  quantity: 2
+  unit: kg
+- item: garam masala
+  quantity: 25
+  unit: g
+- item: tin tomattos
+  quantity: 6
+- item: ghee
+  quantity: 100
+  unit: g
+- item: garlic
+  quantity: 1
+  unit: head
+- item: brown onion
+  quantity: 0.5
+  unit: kg
+- item: thickened cream
+  quantity: 500
+  unit: ml
+- item: rice
+  quantity: 2
+  unit: cup
+- item: yogurt
+  quantity: 400
+  unit: g
+- item: carrots
+  quantity: 0.5
+  unit: kg
+batch_size: 8

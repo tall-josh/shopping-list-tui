@@ -1,0 +1,30 @@
+name: Chicken Schnitz
+ingredients:
+- item: chicken thighs
+  quantity: 2
+  unit: kg
+- item: break crumbs
+  quantity: 500
+  unit: g
+- item: plain flour
+  quantity: 200
+  unit: g
+- item: eggs
+  quantity: 6
+  unit: ea
+- item: milk
+  quantity: 0.5
+  unit: l
+- item: cabbage
+  quantity: 0.2
+  unit: ea
+- item: carrots
+  quantity: 1
+  unit: ea
+- item: mayo
+  quantity: 100
+  unit: g
+- item: broccoli
+  quantity: 1
+  unit: ea
+batch_size: 4

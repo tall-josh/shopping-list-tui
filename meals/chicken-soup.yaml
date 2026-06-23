@@ -1,0 +1,23 @@
+name: Chicken Soup
+ingredients:
+- item: whole broken down chicken
+  quantity: 1
+  unit: ea
+- item: carrots
+  quantity: 300
+  unit: g
+- item: cellery
+  quantity: 300
+  unit: g
+- item: brown onion
+  quantity: 200
+  unit: g
+- item: frozen corn
+  quantity: 200
+  unit: g
+- item: tomato
+  quantity: 100
+  unit: g
+- item: kale or spinach
+  quantity: 300
+  unit: g

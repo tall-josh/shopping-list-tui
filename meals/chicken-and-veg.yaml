@@ -1,0 +1,17 @@
+name: Chicken And Veg
+ingredients:
+- item: chicken thighs
+  quantity: 400
+  unit: g
+- item: sweet potato
+  quantity: 300
+  unit: g
+- item: broccoli
+  quantity: 200
+  unit: g
+- item: frozen peas
+  quantity: 200
+  unit: g
+- item: capsicum
+  quantity: 100
+  unit: g

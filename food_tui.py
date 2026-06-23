@@ -1,0 +1,462 @@
+#!/usr/bin/env python3
+
+from __future__ import annotations
+
+import curses
+import re
+import sys
+from collections import Counter
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+import yaml
+
+
+@dataclass(frozen=True)
+class Ingredient:
+    name: str
+    quantity: Decimal | None
+    unit: str
+
+
+@dataclass(frozen=True)
+class Meal:
+    slug: str
+    name: str
+    batch_size: int | None
+    ingredients: tuple[Ingredient, ...]
+
+
+@dataclass(frozen=True)
+class AggregationRule:
+    output_unit: str
+    conversions: dict[str, Decimal]
+
+
+@dataclass(frozen=True)
+class AggregationConfig:
+    ingredients: dict[str, AggregationRule]
+
+
+def parse_decimal(raw: object) -> Decimal | None:
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
+    try:
+        return Decimal(text)
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid quantity: {raw!r}") from exc
+
+
+def slugify_meal_name(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-")
+    return slug or "meal"
+
+
+def load_meal_file(path: Path) -> Meal:
+    with path.open(encoding="utf-8") as handle:
+        payload = yaml.safe_load(handle)
+
+    if not isinstance(payload, dict):
+        raise ValueError(f"{path} must contain a top-level mapping")
+
+    name = str(payload.get("name", "")).strip()
+    if not name:
+        raise ValueError(f"{path} is missing a valid 'name'")
+
+    batch_size_raw = payload.get("batch_size")
+    if batch_size_raw is None:
+        batch_size = None
+    elif isinstance(batch_size_raw, int) and batch_size_raw > 0:
+        batch_size = batch_size_raw
+    else:
+        raise ValueError(f"{path} has an invalid 'batch_size'")
+
+    ingredients_raw = payload.get("ingredients")
+    if not isinstance(ingredients_raw, list) or not ingredients_raw:
+        raise ValueError(f"{path} must contain a non-empty 'ingredients' list")
+
+    ingredients: list[Ingredient] = []
+    for index, item in enumerate(ingredients_raw, start=1):
+        if not isinstance(item, dict):
+            raise ValueError(f"{path} ingredient #{index} must be a mapping")
+        ingredient_name = str(item.get("item", "")).strip()
+        if not ingredient_name:
+            raise ValueError(f"{path} ingredient #{index} is missing 'item'")
+        quantity = parse_decimal(item.get("quantity"))
+        unit = str(item.get("unit", "")).strip()
+        ingredients.append(Ingredient(name=ingredient_name, quantity=quantity, unit=unit))
+
+    return Meal(
+        slug=path.stem,
+        name=name,
+        batch_size=batch_size,
+        ingredients=tuple(ingredients),
+    )
+
+
+def load_meals(path: Path) -> list[Meal]:
+    if path.is_file():
+        candidates = [path]
+    else:
+        candidates = sorted(path.glob("*.yaml"))
+
+    meals = [load_meal_file(candidate) for candidate in candidates]
+    if not meals:
+        raise ValueError(f"No meal files found in {path}")
+    return sorted(meals, key=lambda meal: meal.name.casefold())
+
+
+def load_aggregation_config(path: Path) -> AggregationConfig:
+    with path.open(encoding="utf-8") as handle:
+        payload = yaml.safe_load(handle)
+
+    if payload is None:
+        return AggregationConfig(ingredients={})
+    if not isinstance(payload, dict):
+        raise ValueError(f"{path} must contain a top-level mapping")
+
+    ingredients_raw = payload.get("ingredients")
+    if not isinstance(ingredients_raw, dict):
+        raise ValueError(f"{path} must contain an 'ingredients' mapping")
+
+    ingredients: dict[str, AggregationRule] = {}
+    for raw_name, raw_rule in ingredients_raw.items():
+        ingredient_name = str(raw_name).strip()
+        if not ingredient_name:
+            raise ValueError(f"{path} contains an ingredient rule with an empty name")
+        if not isinstance(raw_rule, dict):
+            raise ValueError(f"{path} rule for {ingredient_name!r} must be a mapping")
+
+        output_unit = str(raw_rule.get("output_unit", "")).strip()
+        if not output_unit:
+            raise ValueError(f"{path} rule for {ingredient_name!r} is missing 'output_unit'")
+
+        conversions_raw = raw_rule.get("conversions")
+        if not isinstance(conversions_raw, dict) or not conversions_raw:
+            raise ValueError(
+                f"{path} rule for {ingredient_name!r} must contain a non-empty 'conversions' mapping"
+            )
+
+        conversions: dict[str, Decimal] = {}
+        for raw_unit, raw_multiplier in conversions_raw.items():
+            source_unit = str(raw_unit).strip()
+            if not source_unit:
+                raise ValueError(
+                    f"{path} rule for {ingredient_name!r} contains an empty source unit"
+                )
+            multiplier = parse_decimal(raw_multiplier)
+            if multiplier is None:
+                raise ValueError(
+                    f"{path} rule for {ingredient_name!r} source unit {source_unit!r} has an empty multiplier"
+                )
+            conversions[source_unit] = multiplier
+
+        ingredients[ingredient_name] = AggregationRule(
+            output_unit=output_unit,
+            conversions=conversions,
+        )
+
+    return AggregationConfig(ingredients=ingredients)
+
+
+def format_decimal(value: Decimal) -> str:
+    normalized = value.normalize()
+    text = format(normalized, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def aggregate_ingredients(
+    meals: list[Meal],
+    selected_counts: Counter[str],
+    aggregation_config: AggregationConfig | None = None,
+) -> list[tuple[str, Decimal | None, str]]:
+    aggregation_config = aggregation_config or AggregationConfig(ingredients={})
+    merged: dict[tuple[str, str], Decimal | None] = {}
+
+    for meal in meals:
+        multiplier = selected_counts.get(meal.slug, 0)
+        if multiplier <= 0:
+            continue
+        for ingredient in meal.ingredients:
+            rule = aggregation_config.ingredients.get(ingredient.name)
+            unit = ingredient.unit
+            if rule is not None and ingredient.quantity is not None:
+                conversion = rule.conversions.get(ingredient.unit)
+                if conversion is not None:
+                    unit = rule.output_unit
+            key = (ingredient.name, unit)
+            existing = merged.get(key)
+            if ingredient.quantity is None:
+                if existing is None:
+                    merged[key] = None
+                continue
+            total = ingredient.quantity * multiplier
+            if rule is not None:
+                conversion = rule.conversions.get(ingredient.unit)
+                if conversion is not None:
+                    total *= conversion
+            if existing is None:
+                merged[key] = total
+            else:
+                merged[key] = existing + total
+
+    return sorted(
+        ((name, quantity, unit) for (name, unit), quantity in merged.items()),
+        key=lambda item: (item[0].casefold(), item[2].casefold()),
+    )
+
+
+class ShoppingListApp:
+    def __init__(
+        self, meals: list[Meal], aggregation_config: AggregationConfig | None = None
+    ) -> None:
+        self.meals = meals
+        self.aggregation_config = aggregation_config or AggregationConfig(ingredients={})
+        self.selected_counts: Counter[str] = Counter()
+        self.cursor = 0
+        self.meal_scroll = 0
+        self.selected_scroll = 0
+        self.shopping_scroll = 0
+        self.last_selected_change: tuple[str, str] | None = None
+
+    def run(self) -> None:
+        curses.wrapper(self._main)
+        self.print_summary()
+
+    def _main(self, stdscr: curses.window) -> None:
+        curses.curs_set(0)
+        stdscr.keypad(True)
+        self._init_colors()
+
+        while True:
+            self._draw(stdscr)
+            key = stdscr.getch()
+
+            if key in (ord("q"), 27):
+                return
+            if key in (curses.KEY_UP, ord("k")):
+                self.cursor = max(0, self.cursor - 1)
+            elif key in (curses.KEY_DOWN, ord("j")):
+                self.cursor = min(len(self.meals) - 1, self.cursor + 1)
+            elif key in (curses.KEY_NPAGE,):
+                self.cursor = min(len(self.meals) - 1, self.cursor + 10)
+            elif key in (curses.KEY_PPAGE,):
+                self.cursor = max(0, self.cursor - 10)
+            elif key in (ord(" "), ord("\n"), curses.KEY_ENTER, ord("+")):
+                slug = self.meals[self.cursor].slug
+                previous = self.selected_counts.get(slug, 0)
+                self.selected_counts[slug] = previous + 1
+                self.last_selected_change = (slug, "new" if previous == 0 else "increment")
+            elif key == ord("-"):
+                slug = self.meals[self.cursor].slug
+                if self.selected_counts[slug] > 1:
+                    self.selected_counts[slug] -= 1
+                    self.last_selected_change = (slug, "decrement")
+                else:
+                    self.selected_counts.pop(slug, None)
+                    self.last_selected_change = None
+            elif key == ord("c"):
+                self.selected_counts.clear()
+                self.last_selected_change = None
+
+    def _init_colors(self) -> None:
+        self.increment_color = 0
+        self.decrement_color = 0
+        self.new_color = 0
+        if not curses.has_colors():
+            return
+
+        curses.start_color()
+        curses.use_default_colors()
+        curses.init_pair(1, curses.COLOR_GREEN, -1)
+        curses.init_pair(2, curses.COLOR_RED, -1)
+        curses.init_pair(3, curses.COLOR_BLUE, -1)
+        self.increment_color = curses.color_pair(1)
+        self.decrement_color = curses.color_pair(2)
+        self.new_color = curses.color_pair(3)
+
+    def _draw(self, stdscr: curses.window) -> None:
+        stdscr.erase()
+        height, width = stdscr.getmaxyx()
+
+        if height < 12 or width < 60:
+            stdscr.addstr(0, 0, "Window too small. Resize to at least 60x12.")
+            stdscr.refresh()
+            return
+
+        title = "Meal Shopping List"
+        help_text = "Up/Down move  Space/Enter/+ add  - remove  c clear  q quit"
+        stdscr.addstr(0, 2, title, curses.A_BOLD)
+        stdscr.addstr(1, 2, help_text)
+
+        divider_x = max(24, width // 2)
+        list_height = height - 4
+
+        self._draw_meals(stdscr, 3, 0, list_height, divider_x)
+        self._draw_selected(
+            stdscr, 3, divider_x + 1, list_height // 3, width - divider_x - 1
+        )
+        self._draw_shopping(
+            stdscr,
+            3 + list_height // 3 + 1,
+            divider_x + 1,
+            list_height - (list_height // 3) - 1,
+            width - divider_x - 1,
+        )
+
+        stdscr.vline(2, divider_x, curses.ACS_VLINE, height - 2)
+        stdscr.refresh()
+
+    def _draw_meals(
+        self, stdscr: curses.window, top: int, left: int, height: int, width: int
+    ) -> None:
+        stdscr.addstr(top - 1, left + 2, "Meals", curses.A_UNDERLINE)
+
+        visible_height = max(1, height - 1)
+        self.meal_scroll = clamp_scroll(self.cursor, self.meal_scroll, visible_height)
+
+        for row in range(visible_height):
+            meal_index = self.meal_scroll + row
+            if meal_index >= len(self.meals):
+                break
+            meal = self.meals[meal_index]
+            count = self.selected_counts.get(meal.slug, 0)
+            batch = f" [{meal.batch_size}]" if meal.batch_size else ""
+            label = f"{meal.name}{batch}"
+            if count:
+                label = f"{label} x{count}"
+
+            attrs = curses.A_REVERSE if meal_index == self.cursor else curses.A_NORMAL
+            stdscr.addnstr(top + row, left + 1, label, max(1, width - 2), attrs)
+
+    def _draw_selected(
+        self, stdscr: curses.window, top: int, left: int, height: int, width: int
+    ) -> None:
+        stdscr.addstr(top - 1, left + 1, "Selected Meals", curses.A_UNDERLINE)
+
+        selected = [meal for meal in self.meals if self.selected_counts.get(meal.slug, 0) > 0]
+        if selected:
+            lines = [
+                (meal.slug, f"{meal.name}: {self.selected_counts[meal.slug]}")
+                for meal in selected
+            ]
+        else:
+            lines = [(None, "No meals selected")]
+
+        visible_height = max(1, height - 1)
+        max_scroll = max(0, len(lines) - visible_height)
+        self.selected_scroll = min(self.selected_scroll, max_scroll)
+
+        for row in range(visible_height):
+            line_index = self.selected_scroll + row
+            if line_index >= len(lines):
+                break
+            slug, text = lines[line_index]
+            attrs = self._selected_meal_attrs(slug)
+            stdscr.addnstr(top + row, left + 1, text, max(1, width - 2), attrs)
+
+    def _selected_meal_attrs(self, slug: str | None) -> int:
+        if slug is None or self.last_selected_change is None:
+            return curses.A_NORMAL
+
+        changed_slug, change_type = self.last_selected_change
+        if slug != changed_slug:
+            return curses.A_NORMAL
+        if change_type == "increment":
+            return self.increment_color
+        if change_type == "decrement":
+            return self.decrement_color
+        if change_type == "new":
+            return self.new_color
+        return curses.A_NORMAL
+
+    def _draw_shopping(
+        self, stdscr: curses.window, top: int, left: int, height: int, width: int
+    ) -> None:
+        stdscr.addstr(top - 1, left + 1, "Shopping List", curses.A_UNDERLINE)
+        shopping = aggregate_ingredients(
+            self.meals, self.selected_counts, self.aggregation_config
+        )
+
+        if not shopping:
+            stdscr.addnstr(top, left + 1, "No ingredients yet", max(1, width - 2))
+            return
+
+        lines = []
+        for name, quantity, unit in shopping:
+            amount = "?" if quantity is None else format_decimal(quantity)
+            suffix = f" {unit}" if unit else ""
+            lines.append(f"{name}: {amount}{suffix}")
+
+        visible_height = max(1, height - 1)
+        max_scroll = max(0, len(lines) - visible_height)
+        self.shopping_scroll = min(self.shopping_scroll, max_scroll)
+
+        for row in range(visible_height):
+            line_index = self.shopping_scroll + row
+            if line_index >= len(lines):
+                break
+            stdscr.addnstr(top + row, left + 1, lines[line_index], max(1, width - 2))
+
+    def print_summary(self) -> None:
+        shopping = aggregate_ingredients(
+            self.meals, self.selected_counts, self.aggregation_config
+        )
+        if not shopping:
+            print("No meals selected.")
+            return
+
+        print("Shopping list:")
+        for name, quantity, unit in shopping:
+            amount = "?" if quantity is None else format_decimal(quantity)
+            suffix = f" {unit}" if unit else ""
+            print(f"- {name}: {amount}{suffix}")
+
+
+def clamp_scroll(cursor: int, scroll: int, visible_height: int) -> int:
+    if cursor < scroll:
+        return cursor
+    if cursor >= scroll + visible_height:
+        return cursor - visible_height + 1
+    return scroll
+
+
+def main(argv: list[str]) -> int:
+    data_path = Path(argv[1]) if len(argv) > 1 else Path("meals")
+    if not data_path.exists():
+        print(f"Meal data path not found: {data_path}", file=sys.stderr)
+        return 1
+
+    config_path = Path(argv[2]) if len(argv) > 2 else data_path.parent / "aggregation.yaml"
+    if len(argv) > 2 and not config_path.exists():
+        print(f"Aggregation config path not found: {config_path}", file=sys.stderr)
+        return 1
+
+    try:
+        meals = load_meals(data_path)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+    try:
+        aggregation_config = (
+            load_aggregation_config(config_path)
+            if config_path.exists()
+            else AggregationConfig(ingredients={})
+        )
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+    ShoppingListApp(meals, aggregation_config).run()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

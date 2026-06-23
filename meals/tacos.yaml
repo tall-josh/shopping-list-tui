@@ -1,0 +1,20 @@
+name: Tacos
+ingredients:
+- item: beef mince
+  quantity: 300
+  unit: g
+- item: tomato
+  quantity: 2
+  unit: ea
+- item: lettus
+  quantity: 0.5
+  unit: ea
+- item: cheese
+  quantity: 100
+  unit: g
+- item: salsa
+  quantity: 100
+  unit: g
+- item: carrots
+  quantity: 2
+  unit: ea

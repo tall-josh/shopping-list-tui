@@ -1,0 +1,25 @@
+name: Thai Beef Salad
+ingredients:
+- item: vermicelli noodles
+  quantity: 100
+  unit: g
+- item: steak
+  quantity: 400
+  unit: g
+- item: garlic
+  quantity: 2
+- item: corrianer
+  quantity: 0.5
+  unit: bunch
+- item: tomato
+  quantity: 2
+  unit: ea
+- item: lime
+  quantity: 2
+  unit: ea
+- item: cucumber
+  quantity: 1
+  unit: ea
+- item: mango
+  quantity: 2
+  unit: ea

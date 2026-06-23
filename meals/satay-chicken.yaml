@@ -1,0 +1,23 @@
+name: Satay Chicken
+ingredients:
+- item: chicken thighs
+  quantity: 1
+  unit: kg
+- item: satay sauce
+  quantity: 250
+  unit: ml
+- item: green beans
+  quantity: 200
+  unit: g
+- item: capsicum
+  quantity: 2
+  unit: ea
+- item: onion
+  quantity: 2
+  unit: ea
+- item: carrots
+  quantity: 4
+  unit: ea
+- item: rice
+  quantity: 500
+  unit: g

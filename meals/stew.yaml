@@ -1,0 +1,36 @@
+name: Stew
+ingredients:
+- item: chuck steak
+  quantity: 2
+  unit: kg
+- item: carrots
+  quantity: 0.5
+  unit: kg
+- item: cellery
+  quantity: 0.5
+  unit: bunch
+- item: beef stock
+  quantity: 3
+  unit: cubes
+- item: brown onion
+  quantity: 0.5
+  unit: kg
+- item: guinness
+  quantity: 500
+  unit: ml
+- item: honey
+  quantity: 100
+  unit: g
+- item: frozen peas
+  quantity: 600
+  unit: g
+- item: potatos
+  quantity: 0.5
+  unit: g
+- item: bread
+  quantity: 2
+  unit: loaf
+- item: garlic
+  quantity: 1
+  unit: head
+batch_size: 8

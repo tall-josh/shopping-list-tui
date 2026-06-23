@@ -1,0 +1,32 @@
+name: San Choy Bau + Noodles
+ingredients:
+- item: lettus
+  quantity: 1
+  unit: head
+- item: vermicelli noodles
+  quantity: 100
+  unit: g
+- item: soy sauce
+  quantity: 50
+  unit: ml
+- item: oyster sauce
+  quantity: 50
+  unit: ml
+- item: garlic
+  quantity: 2
+  unit: clove
+- item: chinese cooking wine
+  quantity: 50
+  unit: ml
+- item: ginger
+  quantity: 1
+  unit: thumb
+- item: pork mince
+  quantity: 500
+  unit: g
+- item: carrots
+  quantity: 1
+  unit: ea
+- item: cellery
+  quantity: 2
+  unit: stick

@@ -1,0 +1,11 @@
+ingredients:
+  Carrot:
+    output_unit: kg
+    conversions:
+      kg: 1
+      g: 0.001
+  Paprika:
+    output_unit: g
+    conversions:
+      kg: 1000
+      g: 1

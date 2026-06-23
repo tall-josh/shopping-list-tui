@@ -1,0 +1,23 @@
+name: Creamy Tomato Pasta
+ingredients:
+- item: pasta spirals
+  quantity: 300
+  unit: g
+- item: tomato
+  quantity: 1
+  unit: ea
+- item: green beans
+  quantity: 100
+  unit: g
+- item: thickened cream
+  quantity: 250
+  unit: ml
+- item: garlic
+  quantity: 2
+  unit: clove
+- item: lettus
+  quantity: 200
+  unit: g
+- item: cheese
+  quantity: 100
+  unit: g

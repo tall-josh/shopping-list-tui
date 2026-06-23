@@ -1,0 +1,33 @@
+name: Chicken Curry
+ingredients:
+- item: chicken thighs
+  quantity: 2
+  unit: kg
+- item: curry paste
+  quantity: 1
+  unit: jar
+- item: coconut cream
+  quantity: 3
+  unit: tin
+- item: milk
+  quantity: 3
+  unit: tin
+- item: garlic
+  quantity: 1
+  unit: head
+- item: brown onion
+  quantity: 0.5
+  unit: kg
+- item: thickened cream
+  quantity: 500
+  unit: ml
+- item: rice
+  quantity: 2
+  unit: cup
+- item: yogurt
+  quantity: 400
+  unit: g
+- item: carrots
+  quantity: 0.5
+  unit: kg
+batch_size: 8

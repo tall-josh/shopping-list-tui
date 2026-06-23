@@ -1,0 +1,17 @@
+name: Burger Bowl
+ingredients:
+- item: lettus
+  quantity: 0.5
+  unit: head
+- item: bread
+  quantity: 0.5
+  unit: loaf
+- item: tomato
+  quantity: 2
+  unit: ea
+- item: pineapple
+  quantity: 1
+  unit: tin
+- item: beef mince
+  quantity: 400
+  unit: g

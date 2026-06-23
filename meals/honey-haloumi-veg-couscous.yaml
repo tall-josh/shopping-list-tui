@@ -1,0 +1,23 @@
+name: Honey Haloumi Veg Couscous
+ingredients:
+- item: haloumi
+  quantity: 1
+  unit: block
+- item: carrots
+  quantity: 100
+  unit: g
+- item: zucchini
+  quantity: 100
+  unit: g
+- item: onion red
+  quantity: 100
+  unit: g
+- item: couscous
+  quantity: 200
+  unit: g
+- item: greek yogurt
+  quantity: 100
+  unit: g
+- item: garlic
+  quantity: 2
+  unit: clove

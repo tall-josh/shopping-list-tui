@@ -1,0 +1,23 @@
+name: Chicken Coconut Stirfry
+ingredients:
+- item: vermicelli noodles
+  quantity: 340
+  unit: g
+- item: chicken thighs
+  quantity: 300
+  unit: g
+- item: cabbage
+  quantity: 100
+  unit: g
+- item: brown onion
+  quantity: 100
+  unit: g
+- item: carrots
+  quantity: 100
+  unit: g
+- item: green beans
+  quantity: 100
+  unit: g
+- item: coconut stirfy sauce
+  quantity: 180
+  unit: g

@@ -1,0 +1,18 @@
+name: Paella
+ingredients:
+- item: medium rice
+  quantity: 300
+  unit: g
+- item: chorizo
+  quantity: 250
+  unit: g
+- item: capsicum
+  quantity: 1
+- item: onion
+  quantity: 1
+- item: white wine
+  quantity: 100
+  unit: ml
+- item: chicken stock
+  quantity: 4
+  unit: cubes

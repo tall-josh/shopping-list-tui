@@ -1,0 +1,42 @@
+name: Dog Food
+ingredients:
+- item: chicken liver
+  quantity: 1
+  unit: kg
+- item: chicken hearts
+  quantity: 2
+  unit: kg
+- item: broccoli
+  quantity: 1
+  unit: kg
+- item: kale or spinach
+  quantity: 0.5
+  unit: kg
+- item: hemp seeds
+  quantity: 4
+  unit: tbsp
+- item: coconut oil
+  quantity: 70
+  unit: ml
+- item: ground sunflower seeds
+  quantity: 2
+  unit: tbsp
+- item: pink salt
+  quantity: 8
+  unit: g
+- item: blueberries
+  quantity: 0.5
+  unit: kg
+- item: carrots
+  quantity: 1
+  unit: kg
+- item: sweet potato
+  quantity: 1
+  unit: kg
+- item: squash or pumpkin
+  quantity: 0.5
+  unit: ea
+- item: mackerel
+  quantity: 10
+  unit: tin (400g)
+batch_size: 30

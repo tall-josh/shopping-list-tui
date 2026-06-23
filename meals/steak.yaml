@@ -1,0 +1,14 @@
+name: Steak
+ingredients:
+- item: steak
+  quantity: 500
+  unit: g
+- item: brussle sprout
+  quantity: 100
+  unit: g
+- item: sweet potato
+  quantity: 100
+  unit: g
+- item: broccoli
+  quantity: 100
+  unit: g

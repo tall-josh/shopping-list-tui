@@ -1,0 +1,21 @@
+name: Rissole
+ingredients:
+- item: beef mince
+  quantity: 2
+  unit: kg
+- item: onion
+  quantity: 4
+  unit: ea
+- item: carrots
+  quantity: 4
+  unit: ea
+- item: tomato paste
+  quantity: 140
+  unit: g
+- item: eggs
+  quantity: 2
+  unit: ea
+- item: mixed herbs
+  quantity: 30
+  unit: g
+batch_size: 8

@@ -1,0 +1,23 @@
+name: Pizza
+ingredients:
+- item: 00 flour
+  quantity: 1
+  unit: kg
+- item: pizza sauce
+  quantity: 425
+  unit: g
+- item: pineapple
+  quantity: 400
+  unit: g
+- item: onion
+  quantity: 1
+  unit: ea
+- item: capsicum
+  quantity: 1
+  unit: ea
+- item: pizza cheese
+  quantity: 500
+  unit: g
+- item: bacon
+  quantity: 400
+  unit: g

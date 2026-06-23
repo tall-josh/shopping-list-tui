@@ -1,0 +1,17 @@
+name: Saussage Mash
+ingredients:
+- item: saussages
+  quantity: 500
+  unit: g
+- item: sweet potato
+  quantity: 400
+  unit: g
+- item: frozen peas
+  quantity: 100
+  unit: g
+- item: frozen corn
+  quantity: 100
+  unit: g
+- item: carrots
+  quantity: 4
+  unit: ea
