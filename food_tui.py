@@ -250,12 +250,14 @@ def aggregate_ingredients(
     meals: list[Meal],
     selected_counts: Counter[str],
     aggregation_config: AggregationConfig | None = None,
+    frozen_counts: Counter[str] | None = None,
 ) -> list[tuple[str, Decimal | None, str]]:
     aggregation_config = aggregation_config or AggregationConfig(ingredients={})
+    frozen_counts = frozen_counts or Counter()
     merged: dict[tuple[str, str], Decimal | None] = {}
 
     for meal in meals:
-        multiplier = selected_counts.get(meal.slug, 0)
+        multiplier = meal_batch_multiplier(meal, selected_counts, frozen_counts)
         if multiplier <= 0:
             continue
         for ingredient in meal.ingredients:
@@ -287,19 +289,40 @@ def aggregate_ingredients(
     )
 
 
+def meal_batch_multiplier(
+    meal: Meal,
+    selected_counts: Counter[str],
+    frozen_counts: Counter[str],
+) -> Decimal:
+    selected_batches = Decimal(selected_counts.get(meal.slug, 0))
+    if selected_batches <= 0:
+        return Decimal(0)
+
+    frozen_meals = frozen_counts.get(meal.slug, 0)
+    if frozen_meals <= 0:
+        return selected_batches
+
+    batch_size = meal.batch_size or 1
+    needed_batches = selected_batches - (Decimal(frozen_meals) / Decimal(batch_size))
+    return max(needed_batches, Decimal(0))
+
+
 class ShoppingListApp:
     def __init__(
         self,
         meals: list[Meal],
         aggregation_config: AggregationConfig | None = None,
         selected_counts: Counter[str] | None = None,
+        frozen_counts: Counter[str] | None = None,
     ) -> None:
         self.meals = meals
         self.aggregation_config = aggregation_config or AggregationConfig(ingredients={})
         self.selected_counts: Counter[str] = Counter(selected_counts or {})
+        self.frozen_counts: Counter[str] = Counter(frozen_counts or {})
         self.cursor = 0
         self.meal_scroll = 0
         self.selected_scroll = 0
+        self.frozen_scroll = 0
         self.shopping_scroll = 0
         self.last_selected_change: tuple[str, str] | None = None
 
@@ -342,6 +365,15 @@ class ShoppingListApp:
             elif key == ord("c"):
                 self.selected_counts.clear()
                 self.last_selected_change = None
+            elif key == ord("f"):
+                slug = self.meals[self.cursor].slug
+                self.frozen_counts[slug] += 1
+            elif key == ord("F"):
+                slug = self.meals[self.cursor].slug
+                if self.frozen_counts[slug] > 1:
+                    self.frozen_counts[slug] -= 1
+                else:
+                    self.frozen_counts.pop(slug, None)
 
     def _init_colors(self) -> None:
         self.increment_color = 0
@@ -369,22 +401,29 @@ class ShoppingListApp:
             return
 
         title = "Meal Shopping List"
-        help_text = "Up/Down move  Space/Enter/+ add  - remove  c clear  q quit"
+        help_text = "Up/Down move  Space/Enter/+ add  - remove  f/F freeze/unfreeze  c clear  q quit"
         stdscr.addstr(0, 2, title, curses.A_BOLD)
-        stdscr.addstr(1, 2, help_text)
+        stdscr.addnstr(1, 2, help_text, max(1, width - 4))
 
         divider_x = max(24, width // 2)
         list_height = height - 4
 
         self._draw_meals(stdscr, 3, 0, list_height, divider_x)
         self._draw_selected(
-            stdscr, 3, divider_x + 1, list_height // 3, width - divider_x - 1
+            stdscr, 3, divider_x + 1, list_height // 4, width - divider_x - 1
+        )
+        self._draw_frozen(
+            stdscr,
+            3 + list_height // 4 + 1,
+            divider_x + 1,
+            list_height // 4,
+            width - divider_x - 1,
         )
         self._draw_shopping(
             stdscr,
-            3 + list_height // 3 + 1,
+            3 + (list_height // 4) * 2 + 2,
             divider_x + 1,
-            list_height - (list_height // 3) - 1,
+            list_height - ((list_height // 4) * 2) - 2,
             width - divider_x - 1,
         )
 
@@ -405,10 +444,13 @@ class ShoppingListApp:
                 break
             meal = self.meals[meal_index]
             count = self.selected_counts.get(meal.slug, 0)
+            frozen = self.frozen_counts.get(meal.slug, 0)
             batch = f" [{meal.batch_size}]" if meal.batch_size else ""
             label = f"{meal.name}{batch}"
             if count:
                 label = f"{label} x{count}"
+            if frozen:
+                label = f"{label} f{frozen}"
 
             attrs = curses.A_REVERSE if meal_index == self.cursor else curses.A_NORMAL
             stdscr.addnstr(top + row, left + 1, label, max(1, width - 2), attrs)
@@ -439,6 +481,30 @@ class ShoppingListApp:
             attrs = self._selected_meal_attrs(slug)
             stdscr.addnstr(top + row, left + 1, text, max(1, width - 2), attrs)
 
+    def _draw_frozen(
+        self, stdscr: curses.window, top: int, left: int, height: int, width: int
+    ) -> None:
+        stdscr.addstr(top - 1, left + 1, "Frozen Meals", curses.A_UNDERLINE)
+
+        frozen = [meal for meal in self.meals if self.frozen_counts.get(meal.slug, 0) > 0]
+        if frozen:
+            lines = [
+                f"{meal.name}: {self.frozen_counts[meal.slug]}"
+                for meal in frozen
+            ]
+        else:
+            lines = ["No frozen meals"]
+
+        visible_height = max(1, height - 1)
+        max_scroll = max(0, len(lines) - visible_height)
+        self.frozen_scroll = min(self.frozen_scroll, max_scroll)
+
+        for row in range(visible_height):
+            line_index = self.frozen_scroll + row
+            if line_index >= len(lines):
+                break
+            stdscr.addnstr(top + row, left + 1, lines[line_index], max(1, width - 2))
+
     def _selected_meal_attrs(self, slug: str | None) -> int:
         if slug is None or self.last_selected_change is None:
             return curses.A_NORMAL
@@ -459,7 +525,7 @@ class ShoppingListApp:
     ) -> None:
         stdscr.addstr(top - 1, left + 1, "Shopping List", curses.A_UNDERLINE)
         shopping = aggregate_ingredients(
-            self.meals, self.selected_counts, self.aggregation_config
+            self.meals, self.selected_counts, self.aggregation_config, self.frozen_counts
         )
 
         if not shopping:
@@ -484,10 +550,10 @@ class ShoppingListApp:
 
     def print_summary(self) -> None:
         shopping = aggregate_ingredients(
-            self.meals, self.selected_counts, self.aggregation_config
+            self.meals, self.selected_counts, self.aggregation_config, self.frozen_counts
         )
         if not shopping:
-            print("No meals selected.")
+            print("No ingredients needed." if self.selected_counts else "No meals selected.")
             return
 
         print("Shopping list:")

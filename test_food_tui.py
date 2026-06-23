@@ -158,6 +158,57 @@ class FoodTuiTests(unittest.TestCase):
             ],
         )
 
+    def test_aggregate_ingredients_subtracts_frozen_meal_portions(self) -> None:
+        content = (
+            "name: Spag\n"
+            "batch_size: 8\n"
+            "ingredients:\n"
+            "  - item: Pasta\n"
+            "    quantity: 4\n"
+            "    unit: bag\n"
+            "  - item: Tomato\n"
+            "    quantity: 8\n"
+            "    unit: tin\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "spag.yaml"
+            path.write_text(content, encoding="utf-8")
+            meals = load_meals(path)
+
+        shopping = aggregate_ingredients(
+            meals,
+            Counter({"spag": 2}),
+            frozen_counts=Counter({"spag": 4}),
+        )
+        self.assertEqual(
+            shopping,
+            [
+                ("Pasta", Decimal("6.0"), "bag"),
+                ("Tomato", Decimal("12.0"), "tin"),
+            ],
+        )
+
+    def test_aggregate_ingredients_omits_meal_when_frozen_portions_cover_selection(self) -> None:
+        content = (
+            "name: Meal\n"
+            "batch_size: 4\n"
+            "ingredients:\n"
+            "  - item: Rice\n"
+            "    quantity: 2\n"
+            "    unit: cup\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "meal.yaml"
+            path.write_text(content, encoding="utf-8")
+            meals = load_meals(path)
+
+        shopping = aggregate_ingredients(
+            meals,
+            Counter({"meal": 1}),
+            frozen_counts=Counter({"meal": 4}),
+        )
+        self.assertEqual(shopping, [])
+
     def test_load_aggregation_config_reads_yaml_schema(self) -> None:
         content = (
             "ingredients:\n"
