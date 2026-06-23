@@ -104,6 +104,25 @@ class FoodTuiTests(unittest.TestCase):
         self.assertEqual(config.ingredients["Carrot"].output_unit, "kg")
         self.assertEqual(config.ingredients["Carrot"].conversions["kg"], Decimal("1"))
         self.assertEqual(config.ingredients["Carrot"].conversions["g"], Decimal("0.001"))
+        self.assertEqual(config.contains, {})
+
+    def test_load_aggregation_config_reads_contains_rules(self) -> None:
+        content = (
+            "ingredients: {}\n"
+            "contains:\n"
+            "  oil:\n"
+            "    output_unit: ml\n"
+            "    conversions:\n"
+            "      g: 1.05\n"
+            "      ml: 1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "aggregation.yaml"
+            path.write_text(content, encoding="utf-8")
+            config = load_aggregation_config(path)
+
+        self.assertEqual(config.contains["oil"].output_unit, "ml")
+        self.assertEqual(config.contains["oil"].conversions["g"], Decimal("1.05"))
 
     def test_load_aggregation_config_requires_output_unit(self) -> None:
         content = (
@@ -166,6 +185,44 @@ class FoodTuiTests(unittest.TestCase):
             [
                 ("Carrot", Decimal("1.0"), "kg"),
                 ("Paprika", Decimal("150"), "g"),
+            ],
+        )
+
+    def test_aggregate_ingredients_converts_contains_rules(self) -> None:
+        content = (
+            "name: Meal\n"
+            "ingredients:\n"
+            "  - item: olive oil\n"
+            "    quantity: 100\n"
+            "    unit: g\n"
+            "  - item: sesame oil\n"
+            "    quantity: 2\n"
+            "    unit: tbls\n"
+            "  - item: rice\n"
+            "    quantity: 1\n"
+            "    unit: cup\n"
+        )
+        config = AggregationConfig(
+            ingredients={},
+            contains={
+                "oil": make_aggregation_rule(
+                    "ml",
+                    {"g": "1.05", "ml": "1", "tbls": "20"},
+                )
+            },
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "meal.yaml"
+            path.write_text(content, encoding="utf-8")
+            meals = load_meals(path)
+
+        shopping = aggregate_ingredients(meals, Counter({"meal": 1}), config)
+        self.assertEqual(
+            shopping,
+            [
+                ("olive oil", Decimal("105.00"), "ml"),
+                ("rice", Decimal("1"), "cup"),
+                ("sesame oil", Decimal("40"), "ml"),
             ],
         )
 

@@ -1,11 +1,109 @@
 ingredients:
-  Carrot:
-    output_unit: kg
-    conversions:
-      kg: 1
-      g: 0.001
-  Paprika:
+  paprika:
     output_unit: g
     conversions:
       kg: 1000
       g: 1
+  garlic:
+    output_unit: clove
+    conversions:
+      clove: 1
+      head: 10
+  lettus:
+    output_unit: head
+    conversions:
+      g: 0.0033
+      head: 1
+  ginger:
+    output_unit: g
+    conversions:
+      g: 1
+      thumb: 25
+  milk:
+    output_unit: l
+    conversions:
+      l: 1
+      ml: 1000
+      cup: 0.25
+  cabbage:
+    output_unit: half
+    conversions:
+      half: 1
+      ea: 2
+      head: 2
+      g: 0.0033
+  capsicum: 
+    output_unit: ea
+    conversions:
+      ea: 1 
+      g: 0.02
+      kg: 0.00002
+  cauliflow:
+    output_unit: ea
+    conversions:
+      head: 1
+      ea: 1
+      g: 0.001
+      kg: 1
+  cellery:
+    output_unit: bunch
+    conversions:
+      bunch: 1
+      g: 0.001
+      kg: 1
+      stick: 0.1
+  lettus:
+    output_unit: ea
+    conversions:
+      ea: 1
+      head: 1
+      g: 0.001
+      kg: 1
+  oyster sauce:
+    output_unit: ml
+    conversions:
+      ml: 1
+      tbls: 15
+  pineapple:
+    output_unit: tin
+    conversions:
+      g: 0.0025
+      tin: 1
+  potatos:
+    output_unit: kg
+    conversions:
+      kg: 1
+      g: 0.001
+      ea: 0.200
+  rice:
+    output_unit: kg
+    conversions:
+      g: 0.001
+      kg: 1
+      cup: 0.2
+  tomato:
+    output_unit: kg
+    conversions:
+      g: 0.001
+      kg: 1
+      ea: 0.1
+contains:
+  oil:
+    output_unit: ml
+    conversions:
+      g: 1.05
+      ml: 1
+      tbls: 20
+  carrot:
+    output_unit: kg
+    conversions:
+      kg: 1
+      g: 0.001
+      ea: 0.1
+  chicken:
+    output_unit: kg
+    conversions:
+      kg: 1
+      g: 0.001
+      ea: 0.1
+

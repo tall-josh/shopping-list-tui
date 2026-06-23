@@ -17,7 +17,7 @@ ingredients:
   unit: bunch
 - item: beef stock
   quantity: 32
-  unit: cubes
+  unit: cube
 - item: beef mince
   quantity: 4
   unit: kg

@@ -11,7 +11,7 @@ ingredients:
   unit: bunch
 - item: beef stock
   quantity: 3
-  unit: cubes
+  unit: cube
 - item: brown onion
   quantity: 0.5
   unit: kg

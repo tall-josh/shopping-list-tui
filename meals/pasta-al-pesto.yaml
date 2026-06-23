@@ -1,0 +1,22 @@
+name: Pasts Al Pesto
+ingredients:
+- item: pappardelle
+  quantity: 500
+  unit: g
+- item: chicken thigh
+  quantity: 300
+  unit: g
+- item: garlic
+  quantity: 2
+- item: basil
+  quantity: 1.0
+  unit: bunch
+- item: cashew nuts (raw)
+  quantity: 200
+  unit: g
+- item: lemon
+  quantity: 1
+  unit: ea
+- item: olive oil
+  quantity: 115
+  unit: g

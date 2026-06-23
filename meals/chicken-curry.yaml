@@ -9,9 +9,6 @@ ingredients:
 - item: coconut cream
   quantity: 3
   unit: tin
-- item: milk
-  quantity: 3
-  unit: tin
 - item: garlic
   quantity: 1
   unit: head

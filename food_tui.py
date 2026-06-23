@@ -6,7 +6,7 @@ import curses
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -37,6 +37,7 @@ class AggregationRule:
 @dataclass(frozen=True)
 class AggregationConfig:
     ingredients: dict[str, AggregationRule]
+    contains: dict[str, AggregationRule] = field(default_factory=dict)
 
 
 def parse_decimal(raw: object) -> Decimal | None:
@@ -110,6 +111,54 @@ def load_meals(path: Path) -> list[Meal]:
     return sorted(meals, key=lambda meal: meal.name.casefold())
 
 
+def parse_aggregation_rules(
+    path: Path,
+    section_name: str,
+    rules_raw: object,
+) -> dict[str, AggregationRule]:
+    if not isinstance(rules_raw, dict):
+        raise ValueError(f"{path} must contain a '{section_name}' mapping")
+
+    rules: dict[str, AggregationRule] = {}
+    for raw_name, raw_rule in rules_raw.items():
+        rule_name = str(raw_name).strip()
+        if not rule_name:
+            raise ValueError(f"{path} contains a {section_name} rule with an empty name")
+        if not isinstance(raw_rule, dict):
+            raise ValueError(f"{path} rule for {rule_name!r} must be a mapping")
+
+        output_unit = str(raw_rule.get("output_unit", "")).strip()
+        if not output_unit:
+            raise ValueError(f"{path} rule for {rule_name!r} is missing 'output_unit'")
+
+        conversions_raw = raw_rule.get("conversions")
+        if not isinstance(conversions_raw, dict) or not conversions_raw:
+            raise ValueError(
+                f"{path} rule for {rule_name!r} must contain a non-empty 'conversions' mapping"
+            )
+
+        conversions: dict[str, Decimal] = {}
+        for raw_unit, raw_multiplier in conversions_raw.items():
+            source_unit = str(raw_unit).strip()
+            if not source_unit:
+                raise ValueError(
+                    f"{path} rule for {rule_name!r} contains an empty source unit"
+                )
+            multiplier = parse_decimal(raw_multiplier)
+            if multiplier is None:
+                raise ValueError(
+                    f"{path} rule for {rule_name!r} source unit {source_unit!r} has an empty multiplier"
+                )
+            conversions[source_unit] = multiplier
+
+        rules[rule_name] = AggregationRule(
+            output_unit=output_unit,
+            conversions=conversions,
+        )
+
+    return rules
+
+
 def load_aggregation_config(path: Path) -> AggregationConfig:
     with path.open(encoding="utf-8") as handle:
         payload = yaml.safe_load(handle)
@@ -119,48 +168,25 @@ def load_aggregation_config(path: Path) -> AggregationConfig:
     if not isinstance(payload, dict):
         raise ValueError(f"{path} must contain a top-level mapping")
 
-    ingredients_raw = payload.get("ingredients")
-    if not isinstance(ingredients_raw, dict):
-        raise ValueError(f"{path} must contain an 'ingredients' mapping")
+    ingredients = parse_aggregation_rules(path, "ingredients", payload.get("ingredients", {}))
+    contains = parse_aggregation_rules(path, "contains", payload.get("contains", {}))
 
-    ingredients: dict[str, AggregationRule] = {}
-    for raw_name, raw_rule in ingredients_raw.items():
-        ingredient_name = str(raw_name).strip()
-        if not ingredient_name:
-            raise ValueError(f"{path} contains an ingredient rule with an empty name")
-        if not isinstance(raw_rule, dict):
-            raise ValueError(f"{path} rule for {ingredient_name!r} must be a mapping")
+    return AggregationConfig(ingredients=ingredients, contains=contains)
 
-        output_unit = str(raw_rule.get("output_unit", "")).strip()
-        if not output_unit:
-            raise ValueError(f"{path} rule for {ingredient_name!r} is missing 'output_unit'")
 
-        conversions_raw = raw_rule.get("conversions")
-        if not isinstance(conversions_raw, dict) or not conversions_raw:
-            raise ValueError(
-                f"{path} rule for {ingredient_name!r} must contain a non-empty 'conversions' mapping"
-            )
+def find_aggregation_rule(
+    ingredient_name: str,
+    aggregation_config: AggregationConfig,
+) -> AggregationRule | None:
+    exact_rule = aggregation_config.ingredients.get(ingredient_name)
+    if exact_rule is not None:
+        return exact_rule
 
-        conversions: dict[str, Decimal] = {}
-        for raw_unit, raw_multiplier in conversions_raw.items():
-            source_unit = str(raw_unit).strip()
-            if not source_unit:
-                raise ValueError(
-                    f"{path} rule for {ingredient_name!r} contains an empty source unit"
-                )
-            multiplier = parse_decimal(raw_multiplier)
-            if multiplier is None:
-                raise ValueError(
-                    f"{path} rule for {ingredient_name!r} source unit {source_unit!r} has an empty multiplier"
-                )
-            conversions[source_unit] = multiplier
-
-        ingredients[ingredient_name] = AggregationRule(
-            output_unit=output_unit,
-            conversions=conversions,
-        )
-
-    return AggregationConfig(ingredients=ingredients)
+    normalized_name = ingredient_name.casefold()
+    for needle, rule in aggregation_config.contains.items():
+        if needle.casefold() in normalized_name:
+            return rule
+    return None
 
 
 def format_decimal(value: Decimal) -> str:
@@ -184,7 +210,7 @@ def aggregate_ingredients(
         if multiplier <= 0:
             continue
         for ingredient in meal.ingredients:
-            rule = aggregation_config.ingredients.get(ingredient.name)
+            rule = find_aggregation_rule(ingredient.name, aggregation_config)
             unit = ingredient.unit
             if rule is not None and ingredient.quantity is not None:
                 conversion = rule.conversions.get(ingredient.unit)

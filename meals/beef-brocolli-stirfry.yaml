@@ -1,0 +1,38 @@
+name: Beef and Brocolli Stirfry
+ingredients:
+- item: vermicelli noodles
+  quantity: 100
+  unit: g
+- item: steak
+  quantity: 500
+  unit: g
+- item: garlic
+  quantity: 0.2
+  unit: clove
+- item: cabbage
+  quantity: 0.1
+  unit: half
+- item: onion
+  quantity: 1
+  unit: ea
+- item: carrot
+  quantity: 3
+  unit: ea
+- item: brocolli
+  quantity: 1
+  unit: ea
+- item: oyster sauce
+  quantity: 1
+  unit: tbls
+- item: vietnamese noodle dressing
+  quantity: 1
+  unit: tbls
+- item: ginger powder
+  quantity: 1
+  unit: tbls
+- item: ginger powder
+  quantity: 1
+  unit: tbls
+- item: sesame oil
+  quantity: 1
+  unit: tbls
