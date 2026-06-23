@@ -209,6 +209,58 @@ class FoodTuiTests(unittest.TestCase):
         )
         self.assertEqual(shopping, [])
 
+    def test_aggregate_ingredients_adds_single_batch_sized_item(self) -> None:
+        content = (
+            "name: Dog Food\n"
+            "batch_size: 30\n"
+            "ingredients:\n"
+            "  - item: Chicken\n"
+            "    quantity: 30\n"
+            "    unit: kg\n"
+            "  - item: Salt\n"
+            "    quantity: 60\n"
+            "    unit: g\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "dog-food.yaml"
+            path.write_text(content, encoding="utf-8")
+            meals = load_meals(path)
+
+        shopping = aggregate_ingredients(
+            meals,
+            Counter(),
+            selected_item_counts=Counter({"dog-food": 1}),
+        )
+        self.assertEqual(
+            shopping,
+            [
+                ("Chicken", Decimal("1"), "kg"),
+                ("Salt", Decimal("2"), "g"),
+            ],
+        )
+
+    def test_aggregate_ingredients_subtracts_frozen_from_single_items(self) -> None:
+        content = (
+            "name: Meal\n"
+            "batch_size: 4\n"
+            "ingredients:\n"
+            "  - item: Rice\n"
+            "    quantity: 4\n"
+            "    unit: cup\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "meal.yaml"
+            path.write_text(content, encoding="utf-8")
+            meals = load_meals(path)
+
+        shopping = aggregate_ingredients(
+            meals,
+            Counter(),
+            frozen_counts=Counter({"meal": 1}),
+            selected_item_counts=Counter({"meal": 2}),
+        )
+        self.assertEqual(shopping, [("Rice", Decimal("1.00"), "cup")])
+
     def test_load_aggregation_config_reads_yaml_schema(self) -> None:
         content = (
             "ingredients:\n"
