@@ -6,7 +6,7 @@ ingredients:
 - item: onion
   quantity: 4
   unit: ea
-- item: carrots
+- item: carrot
   quantity: 4
   unit: ea
 - item: tomato paste

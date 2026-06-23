@@ -1,6 +1,6 @@
 name: Satay Chicken
 ingredients:
-- item: chicken thighs
+- item: chicken thigh
   quantity: 1
   unit: kg
 - item: satay sauce
@@ -15,7 +15,7 @@ ingredients:
 - item: onion
   quantity: 2
   unit: ea
-- item: carrots
+- item: carrot
   quantity: 4
   unit: ea
 - item: rice

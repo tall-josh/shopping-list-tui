@@ -1,6 +1,6 @@
 name: Chicken And Veg
 ingredients:
-- item: chicken thighs
+- item: chicken thigh
   quantity: 400
   unit: g
 - item: sweet potato

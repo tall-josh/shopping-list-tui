@@ -1,6 +1,6 @@
 name: Butter Chicken
 ingredients:
-- item: chicken thighs
+- item: chicken thigh
   quantity: 2
   unit: kg
 - item: garam masala
@@ -26,7 +26,7 @@ ingredients:
 - item: yogurt
   quantity: 400
   unit: g
-- item: carrots
+- item: carrot
   quantity: 0.5
   unit: kg
 batch_size: 8

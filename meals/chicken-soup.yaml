@@ -3,7 +3,7 @@ ingredients:
 - item: whole broken down chicken
   quantity: 1
   unit: ea
-- item: carrots
+- item: carrot
   quantity: 300
   unit: g
 - item: cellery

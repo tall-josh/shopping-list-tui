@@ -6,7 +6,7 @@ ingredients:
 - item: tin tomattos
   quantity: 8
   unit: tin (400g)
-- item: carrots
+- item: carrot
   quantity: 16
   unit: ea
 - item: brown onion

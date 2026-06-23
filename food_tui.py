@@ -40,6 +40,13 @@ class AggregationConfig:
     contains: dict[str, AggregationRule] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class CliArgs:
+    data_path: Path
+    config_path: Path
+    preload_path: Path | None
+
+
 def parse_decimal(raw: object) -> Decimal | None:
     if raw is None:
         return None
@@ -109,6 +116,48 @@ def load_meals(path: Path) -> list[Meal]:
     if not meals:
         raise ValueError(f"No meal files found in {path}")
     return sorted(meals, key=lambda meal: meal.name.casefold())
+
+
+def load_preselected_counts(path: Path, meals: list[Meal]) -> Counter[str]:
+    meals_by_name = {meal.name.casefold(): meal for meal in meals}
+    meals_by_slug = {meal.slug.casefold(): meal for meal in meals}
+    selected_counts: Counter[str] = Counter()
+
+    with path.open(encoding="utf-8") as handle:
+        for line_number, raw_line in enumerate(handle, start=1):
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+
+            if ":" in line:
+                raw_meal, raw_count = line.rsplit(":", 1)
+                meal_key = raw_meal.strip()
+                count_text = raw_count.strip()
+            else:
+                meal_key = line
+                count_text = "1"
+
+            if not meal_key:
+                raise ValueError(f"{path}:{line_number} is missing a meal name")
+
+            try:
+                count = int(count_text)
+            except ValueError as exc:
+                raise ValueError(
+                    f"{path}:{line_number} has an invalid meal count: {count_text!r}"
+                ) from exc
+            if count <= 0:
+                raise ValueError(f"{path}:{line_number} meal count must be positive")
+
+            meal = meals_by_name.get(meal_key.casefold()) or meals_by_slug.get(
+                meal_key.casefold()
+            )
+            if meal is None:
+                raise ValueError(f"{path}:{line_number} unknown meal: {meal_key!r}")
+
+            selected_counts[meal.slug] += count
+
+    return selected_counts
 
 
 def parse_aggregation_rules(
@@ -240,11 +289,14 @@ def aggregate_ingredients(
 
 class ShoppingListApp:
     def __init__(
-        self, meals: list[Meal], aggregation_config: AggregationConfig | None = None
+        self,
+        meals: list[Meal],
+        aggregation_config: AggregationConfig | None = None,
+        selected_counts: Counter[str] | None = None,
     ) -> None:
         self.meals = meals
         self.aggregation_config = aggregation_config or AggregationConfig(ingredients={})
-        self.selected_counts: Counter[str] = Counter()
+        self.selected_counts: Counter[str] = Counter(selected_counts or {})
         self.cursor = 0
         self.meal_scroll = 0
         self.selected_scroll = 0
@@ -453,22 +505,55 @@ def clamp_scroll(cursor: int, scroll: int, visible_height: int) -> int:
     return scroll
 
 
+def parse_cli_args(argv: list[str]) -> CliArgs:
+    args = argv[1:]
+
+    if len(args) > 1:
+        raise ValueError("Usage: food_tui.py [preload_file]")
+
+    preload_path = None
+    if args:
+        preload_arg = args[0]
+        if preload_arg == "@":
+            raise ValueError("Preload argument must include a file path after '@'")
+        preload_path = Path(preload_arg[1:] if preload_arg.startswith("@") else preload_arg)
+
+    return CliArgs(
+        data_path=Path("meals"),
+        config_path=Path("aggregation.yaml"),
+        preload_path=preload_path,
+    )
+
+
 def main(argv: list[str]) -> int:
-    data_path = Path(argv[1]) if len(argv) > 1 else Path("meals")
+    try:
+        args = parse_cli_args(argv)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+    data_path = args.data_path
     if not data_path.exists():
         print(f"Meal data path not found: {data_path}", file=sys.stderr)
         return 1
 
-    config_path = Path(argv[2]) if len(argv) > 2 else data_path.parent / "aggregation.yaml"
-    if len(argv) > 2 and not config_path.exists():
-        print(f"Aggregation config path not found: {config_path}", file=sys.stderr)
-        return 1
-
+    config_path = args.config_path
     try:
         meals = load_meals(data_path)
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 1
+
+    selected_counts: Counter[str] = Counter()
+    if args.preload_path is not None:
+        if not args.preload_path.exists():
+            print(f"Preload path not found: {args.preload_path}", file=sys.stderr)
+            return 1
+        try:
+            selected_counts = load_preselected_counts(args.preload_path, meals)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
 
     try:
         aggregation_config = (
@@ -480,7 +565,7 @@ def main(argv: list[str]) -> int:
         print(str(exc), file=sys.stderr)
         return 1
 
-    ShoppingListApp(meals, aggregation_config).run()
+    ShoppingListApp(meals, aggregation_config, selected_counts).run()
     return 0
 
 

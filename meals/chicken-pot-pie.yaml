@@ -1,9 +1,11 @@
 name: Chicken Pot Pie
 ingredients:
-- item: chicken thighs
+- item: chicken thigh
   quantity: 750
   unit: g
-- item: carrots
+- item: carrot
+  quantity: 2
+  unit: ea
 - item: cellery
   quantity: 2
   unit: stick

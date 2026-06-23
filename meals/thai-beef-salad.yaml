@@ -8,6 +8,7 @@ ingredients:
   unit: g
 - item: garlic
   quantity: 2
+  unit: clove
 - item: corrianer
   quantity: 0.5
   unit: bunch

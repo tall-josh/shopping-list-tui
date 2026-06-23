@@ -1,6 +1,6 @@
 name: Chicken Schnitz
 ingredients:
-- item: chicken thighs
+- item: chicken thigh
   quantity: 2
   unit: kg
 - item: break crumbs
@@ -18,7 +18,7 @@ ingredients:
 - item: cabbage
   quantity: 0.2
   unit: ea
-- item: carrots
+- item: carrot
   quantity: 1
   unit: ea
 - item: mayo

@@ -6,7 +6,7 @@ ingredients:
 - item: cauliflow
   quantity: 1
   unit: head
-- item: carrots
+- item: carrot
   quantity: 200
   unit: g
 - item: frozen peas

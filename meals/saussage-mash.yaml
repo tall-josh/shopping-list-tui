@@ -12,6 +12,6 @@ ingredients:
 - item: frozen corn
   quantity: 100
   unit: g
-- item: carrots
+- item: carrot
   quantity: 4
   unit: ea

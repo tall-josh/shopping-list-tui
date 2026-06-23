@@ -7,7 +7,7 @@ ingredients:
   quantity: 500
   unit: g
 - item: garlic
-  quantity: 0.2
+  quantity: 2
   unit: clove
 - item: cabbage
   quantity: 0.1

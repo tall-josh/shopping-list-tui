@@ -3,7 +3,7 @@ ingredients:
 - item: vermicelli noodles
   quantity: 340
   unit: g
-- item: chicken thighs
+- item: chicken thigh
   quantity: 300
   unit: g
 - item: cabbage
@@ -12,7 +12,7 @@ ingredients:
 - item: brown onion
   quantity: 100
   unit: g
-- item: carrots
+- item: carrot
   quantity: 100
   unit: g
 - item: green beans

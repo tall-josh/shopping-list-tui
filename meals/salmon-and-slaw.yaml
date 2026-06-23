@@ -9,7 +9,7 @@ ingredients:
 - item: cabbage
   quantity: 100
   unit: g
-- item: carrots
+- item: carrot
   quantity: 100
   unit: g
 - item: brussle sprout

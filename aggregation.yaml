@@ -5,10 +5,10 @@ ingredients:
       kg: 1000
       g: 1
   garlic:
-    output_unit: clove
+    output_unit: head
     conversions:
-      clove: 1
-      head: 10
+      clove: 0.1
+      head: 1
   lettus:
     output_unit: head
     conversions:
@@ -101,6 +101,12 @@ contains:
       g: 0.001
       ea: 0.1
   chicken:
+    output_unit: kg
+    conversions:
+      kg: 1
+      g: 0.001
+      ea: 0.1
+  onion:
     output_unit: kg
     conversions:
       kg: 1

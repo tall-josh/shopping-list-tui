@@ -24,7 +24,7 @@ ingredients:
 - item: pork mince
   quantity: 500
   unit: g
-- item: carrots
+- item: carrot
   quantity: 1
   unit: ea
 - item: cellery

@@ -3,7 +3,7 @@ ingredients:
 - item: chuck steak
   quantity: 2
   unit: kg
-- item: carrots
+- item: carrot
   quantity: 0.5
   unit: kg
 - item: cellery

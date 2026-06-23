@@ -27,7 +27,7 @@ ingredients:
 - item: blueberries
   quantity: 0.5
   unit: kg
-- item: carrots
+- item: carrot
   quantity: 1
   unit: kg
 - item: sweet potato

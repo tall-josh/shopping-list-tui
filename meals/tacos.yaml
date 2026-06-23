@@ -15,6 +15,6 @@ ingredients:
 - item: salsa
   quantity: 100
   unit: g
-- item: carrots
+- item: carrot
   quantity: 2
   unit: ea

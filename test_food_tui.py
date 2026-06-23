@@ -7,10 +7,13 @@ from pathlib import Path
 from food_tui import (
     AggregationRule,
     AggregationConfig,
+    ShoppingListApp,
     aggregate_ingredients,
     load_aggregation_config,
     load_meals,
     load_meal_file,
+    load_preselected_counts,
+    parse_cli_args,
     slugify_meal_name,
 )
 
@@ -61,6 +64,74 @@ class FoodTuiTests(unittest.TestCase):
             meals = load_meals(root)
 
         self.assertEqual([meal.name for meal in meals], ["Apple Curry", "Zebra Pasta"])
+
+    def test_load_preselected_counts_reads_name_and_slug_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            (root / "zebra-pasta.yaml").write_text(
+                "name: Zebra Pasta\ningredients:\n  - item: Pasta\n", encoding="utf-8"
+            )
+            (root / "apple-curry.yaml").write_text(
+                "name: Apple Curry\ningredients:\n  - item: Apple\n", encoding="utf-8"
+            )
+            preload_path = root / "preload.txt"
+            preload_path.write_text(
+                "# dinner plan\n"
+                "Zebra Pasta: 2\n"
+                "apple-curry\n"
+                "zebra pasta: 1\n",
+                encoding="utf-8",
+            )
+            meals = load_meals(root)
+            selected_counts = load_preselected_counts(preload_path, meals)
+
+        self.assertEqual(selected_counts, Counter({"zebra-pasta": 3, "apple-curry": 1}))
+
+    def test_load_preselected_counts_rejects_unknown_meals(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            meal_path = root / "meal.yaml"
+            meal_path.write_text(
+                "name: Meal\ningredients:\n  - item: Rice\n", encoding="utf-8"
+            )
+            preload_path = root / "preload.txt"
+            preload_path.write_text("Missing Meal: 1\n", encoding="utf-8")
+            meals = load_meals(meal_path)
+
+            with self.assertRaisesRegex(ValueError, "unknown meal"):
+                load_preselected_counts(preload_path, meals)
+
+    def test_parse_cli_args_accepts_optional_preload_file(self) -> None:
+        args = parse_cli_args(["food_tui.py", "plan.txt"])
+        self.assertEqual(args.data_path, Path("meals"))
+        self.assertEqual(args.config_path, Path("aggregation.yaml"))
+        self.assertEqual(args.preload_path, Path("plan.txt"))
+
+    def test_parse_cli_args_tolerates_leading_at_on_preload_file(self) -> None:
+        args = parse_cli_args(["food_tui.py", "@plan.txt"])
+        self.assertEqual(args.data_path, Path("meals"))
+        self.assertEqual(args.config_path, Path("aggregation.yaml"))
+        self.assertEqual(args.preload_path, Path("plan.txt"))
+
+    def test_shopping_list_app_starts_with_preselected_counts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "meal.yaml"
+            path.write_text(
+                "name: Meal\n"
+                "ingredients:\n"
+                "  - item: Rice\n"
+                "    quantity: 2\n"
+                "    unit: cup\n",
+                encoding="utf-8",
+            )
+            meals = load_meals(path)
+
+        app = ShoppingListApp(meals, selected_counts=Counter({"meal": 2}))
+
+        self.assertEqual(
+            aggregate_ingredients(meals, app.selected_counts),
+            [("Rice", Decimal("4"), "cup")],
+        )
 
     def test_aggregate_ingredients_multiplies_selected_meals(self) -> None:
         content = (

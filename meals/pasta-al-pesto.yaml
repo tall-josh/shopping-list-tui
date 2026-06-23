@@ -8,6 +8,7 @@ ingredients:
   unit: g
 - item: garlic
   quantity: 2
+  unit: clove
 - item: basil
   quantity: 1.0
   unit: bunch
